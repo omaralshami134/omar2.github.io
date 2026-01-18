@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title>منظم وقت الدراسة</title>
+
+<style>
+body {
+  margin: 0;
+  font-family: Tahoma;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.app {
+  background: #fff;
+  width: 360px;
+  padding: 25px;
+  border-radius: 25px;
+  text-align: center;
+  box-shadow: 0 25px 50px rgba(0,0,0,.3);
+}
+
+h1 {
+  margin: 5px 0;
+}
+
+#mode {
+  margin-top: 10px;
+  font-weight: bold;
+  color: #667eea;
+}
+
+#timer {
+  font-size: 60px;
+  margin: 20px 0;
+  font-weight: bold;
+}
+
+.message {
+  font-size: 14px;
+  color: #555;
+  margin-bottom: 10px;
+}
+
+.stats {
+  font-size: 15px;
+  margin-bottom: 10px;
+}
+
+button {
+  width: 100%;
+  padding: 14px;
+  margin: 6px 0;
+  border: none;
+  border-radius: 14px;
+  font-size: 16px;
+  cursor: pointer;
+  background: #667eea;
+  color: white;
+}
+
+button:hover {
+  opacity: 0.9;
+}
+
+.telegram {
+  background: #0088cc;
+  display: none;
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+  <h1>⏱️ Study Timer</h1>
+  <div id="mode">📚 وقت الدراسة</div>
+
+  <div id="timer">25:00</div>
+
+  <div class="message" id="msg">
+    ركّز الآن، مستقبلك يُبنى 👌
+  </div>
+
+  <div class="stats">
+    ⭐ النقاط: <span id="points">0</span> |
+    📚 الجلسات: <span id="sessions">0</span>
+  </div>
+
+  <button onclick="start()">ابدأ</button>
+  <button onclick="pause()">إيقاف مؤقت</button>
+  <button onclick="reset()">إعادة</button>
+
+  <button class="telegram" id="tgBtn" onclick="sendToTelegram()">
+    📤 مشاركة الإنجاز مع تيليغرام
+  </button>
+</div>
+
+<audio id="sound">
+  <source src="https://assets.mixkit.co/sfx/preview/mixkit-alarm-digital-clock-beep-989.mp3">
+</audio>
+
+<script>
+let studyTime = 25;
+let breakTime = 5;
+let min = studyTime;
+let sec = 0;
+let timer = null;
+let isStudy = true;
+
+let points = Number(localStorage.getItem("points")) || 0;
+let sessions = Number(localStorage.getItem("sessions")) || 0;
+
+const messages = [
+  "💪 استمر، أنت تتقدم!",
+  "🔥 كل دقيقة تصنع فرقًا",
+  "📖 تركيزك الآن = نجاحك لاحقًا",
+  "🏆 أنت أقوى مما تظن"
+];
+
+document.getElementById("points").innerText = points;
+document.getElementById("sessions").innerText = sessions;
+
+function update() {
+  document.getElementById("timer").innerText =
+    `${String(min).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
+}
+
+function start() {
+  if (timer) return;
+  timer = setInterval(() => {
+    if (sec === 0) {
+      if (min === 0) {
+        finish();
+        return;
+      }
+      min--;
+      sec = 59;
+    } else sec--;
+    update();
+  }, 1000);
+}
+
+function pause() {
+  clearInterval(timer);
+  timer = null;
+}
+
+function reset() {
+  pause();
+  startStudy();
+}
+
+function finish() {
+  pause();
+  document.getElementById("sound").play();
+  document.getElementById("tgBtn").style.display = "block";
+
+  if (isStudy) {
+    points += 10;
+    sessions++;
+    localStorage.setItem("points", points);
+    localStorage.setItem("sessions", sessions);
+
+    document.getElementById("points").innerText = points;
+    document.getElementById("sessions").innerText = sessions;
+
+    alert("🎉 أحسنت! وقت راحة الآن");
+    startBreak();
+  } else {
+    alert("🚀 انتهت الراحة، عد للدراسة");
+    startStudy();
+  }
+}
+
+function startStudy() {
+  isStudy = true;
+  min = studyTime;
+  sec = 0;
+  document.getElementById("mode").innerText = "📚 وقت الدراسة";
+  document.getElementById("msg").innerText =
+    messages[Math.floor(Math.random()*messages.length)];
+  update();
+}
+
+function startBreak() {
+  isStudy = false;
+  min = breakTime;
+  sec = 0;
+  document.getElementById("mode").innerText = "☕ وقت الراحة";
+  update();
+  start();
+}
+
+function sendToTelegram() {
+  const botUsername = "studyomar55_bot"; // غيّر اسم البوت
+  const text = encodeURIComponent(
+    `📚 أنهيت جلسة دراسة!\n⭐ النقاط: ${points}\n📖 الجلسات: ${sessions}`
+  );
+  window.open(`https://t.me/${botUsername}?start=${text}`, "_blank");
+}
+
+update();
+</script>
+
+</body>
+</html>
